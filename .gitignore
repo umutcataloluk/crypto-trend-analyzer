@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Output files
+*.csv
+
+# Local notes and screenshots
+*.pages
+Ekran Resmi *.png

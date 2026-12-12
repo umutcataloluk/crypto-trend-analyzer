@@ -1,8 +1,8 @@
 # 📈 Crypto Trend Analyzer
 
-A lightweight, dependency-minimal Python CLI tool that fetches live **BTC/USDT** (or any Binance spot pair) daily candlestick data, computes **Simple Moving Average (SMA) crossovers**, and surfaces actionable **BUY / SELL / HOLD** signals — straight in your terminal.
+A lightweight Python CLI tool that fetches live candlestick data for **any Binance spot pair**, computes **moving-average crossovers (SMA or EMA)** and **RSI**, and prints **BUY / SELL / HOLD** signals straight in your terminal. Results can also be exported to CSV.
 
-> Built as a portfolio project demonstrating REST API integration, financial indicator implementation, clean architecture, and production-grade error handling in Python.
+> Built as a portfolio project demonstrating REST API integration, technical-indicator implementation from scratch, a clean CLI, error handling and unit testing in Python.
 
 ---
 
@@ -10,63 +10,53 @@ A lightweight, dependency-minimal Python CLI tool that fetches live **BTC/USDT**
 
 | Capability | Detail |
 |---|---|
-| **Live market data** | Pulls OHLCV candles from the Binance public REST API (no API key required) |
-| **Dual SMA crossover** | Configurable short-window (default 7-day) vs. long-window (default 25-day) |
-| **Signal generation** | Golden cross → **BUY**, Death cross → **SELL**, no crossover → **HOLD** |
-| **CLI arguments** | Swap symbol, periods, and candle limit at runtime |
-| **Robust error handling** | Network timeouts, HTTP errors, invalid symbols, and bad API responses are all caught gracefully |
-| **Zero paid dependencies** | Only `requests` — no pandas, no TA-Lib, no API key |
+| **Live market data** | Pulls candles from the Binance public REST API (no API key required) |
+| **SMA or EMA** | Choose the moving-average type with `--ma sma` or `--ma ema` |
+| **Configurable crossover** | Short window (default 7) vs. long window (default 25) |
+| **RSI indicator** | Wilder's RSI (default 14) shown for every row |
+| **RSI filter** | `--rsi-filter` skips BUY signals when RSI > 70 and SELL signals when RSI < 30 |
+| **Multiple timeframes** | `15m`, `1h`, `4h`, `1d`, `1w` candles |
+| **CSV export** | Save every signal row with `--csv signals.csv` |
+| **Robust error handling** | Network timeouts, HTTP errors, invalid symbols and bad responses are caught gracefully |
+| **Tested** | 25 unit tests; the Binance API is mocked, so tests run offline |
+| **Minimal dependencies** | Only `requests`: indicators are implemented by hand, no pandas or TA-Lib |
 
 ---
 
 ## 📸 Sample Output
 
 ```
-Fetching 100 daily candles for BTCUSDT …
-========================================================================
-  CRYPTO TREND ANALYZER  |  BTCUSDT  |  SMA7 × SMA25
-========================================================================
-  Date          Close (USDT)       SMA7      SMA25  Signal
-------------------------------------------------------------------------
-  2025-03-10       82,145.00   81,203.57  78,950.12  HOLD ⚪
-  2025-03-11       84,302.00   82,011.43  79,488.32  BUY 🟢
-  2025-03-12       83,900.00   82,900.14  79,891.20  HOLD ⚪
-  ...
-------------------------------------------------------------------------
+Fetching 100 × 1d candles for BTCUSDT …
+============================================================================
+  CRYPTO TREND ANALYZER  |  BTCUSDT  |  1d  |  SMA7 × SMA25
+============================================================================
+  Date          Close (USDT)         SMA7        SMA25    RSI  Signal
+----------------------------------------------------------------------------
+  2026-12-09       50,433.05    47,578.54    57,336.63   34.5  HOLD ⚪
+  2026-12-10       46,920.25    46,730.98    56,599.40   30.0  HOLD ⚪
+  2026-12-11       46,962.88    46,939.97    55,882.60   30.1  HOLD ⚪
+  2026-12-12       47,713.79    47,602.12    55,193.26   32.3  HOLD ⚪
+----------------------------------------------------------------------------
 
-  ► Latest signal  (2025-04-28): HOLD ⚪
-    Close: $94,210.00   SMA7/25: 93,450.71 / 89,102.44
+  ► Latest signal (2026-12-12): HOLD ⚪
+    Close: $47,713.79   SMA7/SMA25: 47,602.12 / 55,193.26   RSI: 32.3
 
-  Signal summary ── BUY: 3  SELL: 2  HOLD: 68
-========================================================================
+  Signal summary ── BUY: 0  SELL: 1  HOLD: 74
+============================================================================
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### 1 — Clone the repository
 ```bash
-git clone https://github.com/your-username/crypto-trend-analyzer.git
+git clone https://github.com/umutcataloluk/crypto-trend-analyzer.git
 cd crypto-trend-analyzer
-```
 
-### 2 — Create & activate a virtual environment *(recommended)*
-```bash
 python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows
-.venv\Scripts\activate
-```
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-### 3 — Install dependencies
-```bash
 pip install -r requirements.txt
-```
-
-### 4 — Run
-```bash
 python main.py
 ```
 
@@ -74,28 +64,30 @@ python main.py
 
 ## ⚙️ CLI Options
 
-```
-usage: main.py [-h] [--symbol SYMBOL] [--short SHORT] [--long LONG] [--limit LIMIT]
-
-options:
-  -h, --help       show this help message and exit
-  --symbol SYMBOL  Trading pair on Binance (default: BTCUSDT)
-  --short  SHORT   Short SMA period in days (default: 7)
-  --long   LONG    Long  SMA period in days (default: 25)
-  --limit  LIMIT   Number of daily candles to fetch (default: 100, max: 1000)
-```
+| Option | Default | Description |
+|---|---|---|
+| `--symbol` | `BTCUSDT` | Binance trading pair |
+| `--interval` | `1d` | Candle size: `15m`, `1h`, `4h`, `1d`, `1w` |
+| `--ma` | `sma` | Moving-average type: `sma` or `ema` |
+| `--short` | `7` | Short MA period |
+| `--long` | `25` | Long MA period |
+| `--rsi-period` | `14` | RSI period |
+| `--rsi-filter` | off | Skip BUY when RSI > 70, skip SELL when RSI < 30 |
+| `--limit` | `100` | Candles to fetch (max 1000) |
+| `--rows` | `30` | Rows shown in the table |
+| `--csv PATH` | none | Also save all signals to a CSV file |
 
 ### Examples
 
 ```bash
-# Analyse Ethereum with default MA settings
+# Ethereum with default settings
 python main.py --symbol ETHUSDT
 
-# Use classic 50-day / 200-day "Golden Cross" settings for BTC
+# Classic 50 / 200-day "Golden Cross" for BTC
 python main.py --short 50 --long 200 --limit 300
 
-# Analyse Solana with a tighter short window
-python main.py --symbol SOLUSDT --short 5 --long 20
+# MACD-style EMA 12 / 26 on 4-hour candles, filtered by RSI, saved to CSV
+python main.py --interval 4h --ma ema --short 12 --long 26 --rsi-filter --csv signals.csv
 ```
 
 ---
@@ -103,23 +95,37 @@ python main.py --symbol SOLUSDT --short 5 --long 20
 ## 🧠 How It Works
 
 ```
-Binance API  ──►  fetch_klines()  ──►  [OHLCV candles]
-                                              │
-                              ┌───────────────┴───────────────┐
-                    simple_moving_average(7)   simple_moving_average(25)
-                              └───────────────┬───────────────┘
-                                              │
-                                    generate_signals()
-                                              │
-                                   BUY / SELL / HOLD
+Binance API ──► fetch_klines() ──► closing prices
+                                        │
+              ┌─────────────────────────┼─────────────────────────┐
+        short MA (SMA/EMA)        long MA (SMA/EMA)       relative_strength_index()
+              └─────────────────────────┼─────────────────────────┘
+                                        │
+                               generate_signals()
+                                        │
+                     BUY / SELL / HOLD  ──►  terminal table  /  CSV
 ```
 
-1. **Data ingestion** — `fetch_klines()` calls the [`GET /api/v3/klines`](https://binance-docs.github.io/apidocs/spot/en/#kline-candlestick-data) endpoint and parses the closing price from each candle.
-2. **Indicator calculation** — `simple_moving_average()` computes a rolling arithmetic mean over the requested window. The first `period - 1` values are `None` (insufficient history).
-3. **Signal logic** — `generate_signals()` detects crossovers between the short and long SMAs on consecutive candles:
-   - `short_MA[t-1] ≤ long_MA[t-1]` **and** `short_MA[t] > long_MA[t]` → **BUY**
-   - `short_MA[t-1] ≥ long_MA[t-1]` **and** `short_MA[t] < long_MA[t]` → **SELL**
-   - Otherwise → **HOLD**
+1. **Data ingestion.** `fetch_klines()` calls [`GET /api/v3/klines`](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints#klinecandlestick-data) and keeps the timestamp and closing price of each candle.
+2. **Indicators.**
+   - **SMA:** rolling arithmetic mean over the window.
+   - **EMA:** seeded with the SMA of the first window, then `EMA = α·price + (1−α)·EMA_prev`, where `α = 2 / (period + 1)`.
+   - **RSI:** Wilder's smoothed average gain / average loss, scaled to 0–100.
+3. **Signal logic.** `generate_signals()` compares the two MAs on consecutive candles:
+   - short MA crosses **above** the long MA → **BUY** (golden cross)
+   - short MA crosses **below** the long MA → **SELL** (death cross)
+   - otherwise → **HOLD**
+   - With `--rsi-filter`, a crossover that happens while RSI is overbought or oversold is turned into HOLD, with a note explaining why.
+
+---
+
+## 🧪 Running the Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover every indicator, the crossover and RSI-filter logic, API error handling (with a mocked Binance API) and an end-to-end CLI run with CSV export.
 
 ---
 
@@ -127,37 +133,31 @@ Binance API  ──►  fetch_klines()  ──►  [OHLCV candles]
 
 ```
 crypto-trend-analyzer/
-├── main.py           # Entry point — all logic in one readable file
-├── requirements.txt  # Single runtime dependency (requests)
+├── main.py            # Data fetching, indicators, signals, CLI
+├── tests/
+│   └── test_main.py   # Unit tests (unittest, no network needed)
+├── requirements.txt   # Single runtime dependency (requests)
+├── LICENSE
 └── README.md
 ```
 
 ---
 
-## 🔧 Requirements
+## 🗺️ Possible Improvements
 
-- Python **3.10+**
-- Internet access (Binance public API — no authentication required)
-
----
-
-## 🗺️ Potential Improvements
-
-- [ ] Add **EMA** (Exponential Moving Average) as an alternative to SMA
-- [ ] Export signals to **CSV / JSON** for downstream analysis
-- [ ] Integrate **RSI** or **MACD** as confirmation indicators
-- [ ] Add a **matplotlib** chart that overlays price and MAs
-- [ ] Build a **FastAPI** wrapper to expose signals as a REST endpoint
-- [ ] Write **unit tests** with `pytest` and mock the Binance API responses
+- [ ] MACD indicator with a signal line
+- [ ] Back-testing: simulate the strategy's profit over the fetched history
+- [ ] A matplotlib chart that overlays price, MAs and signals
+- [ ] A FastAPI wrapper to serve signals as a REST endpoint
 
 ---
 
 ## ⚠️ Disclaimer
 
-This tool is built for **educational and portfolio purposes only**. It does **not** constitute financial advice. Cryptocurrency markets are highly volatile — never trade based solely on automated signals.
+This tool is built for **educational and portfolio purposes only** and is **not** financial advice. Cryptocurrency markets are highly volatile, so never trade based solely on automated signals.
 
 ---
 
 ## 📄 License
 
-[MIT](LICENSE) — free to use, modify, and distribute.
+[MIT](LICENSE)
